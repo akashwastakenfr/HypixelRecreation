@@ -1,6 +1,12 @@
 // Runtime bundle: thin module jars + one shared libs/ directory.
 // Keeps download size low by storing every third-party dependency exactly once.
+//
+// Each module collects its own runtime classpath locally (Gradle 9 forbids
+// cross-project configuration resolution during parallel task execution),
+// then the root project merges the staged directories.
 
+import org.gradle.api.DefaultTask
+import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.tasks.InputFiles
@@ -8,9 +14,9 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import org.gradle.api.DefaultTask
 
 val bundleRoot = layout.buildDirectory.dir("bundle")
+val stageRoot = layout.buildDirectory.dir("bundle-stage")
 
 val moduleJars = listOf(
     "loader",
@@ -31,7 +37,7 @@ val moduleJars = listOf(
     "service.store",
 )
 
-abstract class BundleLibsTask : DefaultTask() {
+abstract class StageRuntimeLibs : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val classpath: ConfigurableFileCollection
@@ -40,7 +46,7 @@ abstract class BundleLibsTask : DefaultTask() {
     abstract val outputDir: DirectoryProperty
 
     @TaskAction
-    fun bundle() {
+    fun stage() {
         val out = outputDir.get().asFile
         out.deleteRecursively()
         out.mkdirs()
@@ -53,7 +59,33 @@ abstract class BundleLibsTask : DefaultTask() {
             .forEach { file ->
                 if (copied.add(file.name)) file.copyTo(File(out, file.name), overwrite = true)
             }
-        logger.lifecycle("bundleLibs: ${copied.size} jars")
+        logger.info("staged ${copied.size} runtime jars for $name")
+    }
+}
+
+fun Project.registerRuntimeLibs(): String {
+    val moduleDir = projectDir.name
+    tasks.register<StageRuntimeLibs>("stageRuntimeLibs") {
+        group = "bundle"
+        classpath.from(configurations.getByName("runtimeClasspath"))
+        outputDir.set(rootProject.layout.buildDirectory.dir("bundle-stage/$moduleDir"))
+    }
+    return "${project.path}:stageRuntimeLibs"
+}
+
+val stagedTasks = moduleJars.map { path ->
+    project(":$path").registerRuntimeLibs()
+}
+
+val bundleLibs = tasks.register<Sync>("bundleLibs") {
+    group = "bundle"
+    description = "Merges shared runtime dependencies into build/bundle/libs"
+    dependsOn(stagedTasks)
+    into(bundleRoot.map { it.dir("libs") })
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(stageRoot) {
+        include("**/*.jar")
+        includeEmptyDirs = false
     }
 }
 
@@ -68,13 +100,6 @@ val bundleModules = tasks.register<Sync>("bundleModules") {
             exclude("*-sources.jar", "*-javadoc.jar")
         }
     }
-}
-
-val bundleLibs = tasks.register<BundleLibsTask>("bundleLibs") {
-    group = "bundle"
-    description = "Collects dependencies shared by every runtime module"
-    classpath.from(moduleJars.map { project(":$it").configurations.getByName("runtimeClasspath") })
-    outputDir.set(bundleRoot.map { it.dir("libs") })
 }
 
 val bundleProxy = tasks.register<Sync>("bundleProxy") {
