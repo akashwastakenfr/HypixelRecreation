@@ -1,6 +1,15 @@
 // Runtime bundle: thin module jars + one shared libs/ directory.
 // Keeps download size low by storing every third-party dependency exactly once.
 
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.DefaultTask
+
 val bundleRoot = layout.buildDirectory.dir("bundle")
 
 val moduleJars = listOf(
@@ -22,14 +31,36 @@ val moduleJars = listOf(
     "service.store",
 )
 
-val moduleJarTasks = moduleJars.map { path ->
-    project(":$path").tasks.named("jar")
+abstract class BundleLibsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val classpath: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        out.mkdirs()
+
+        val copied = mutableSetOf<String>()
+        classpath.files
+            .filter { it.isFile && it.name.endsWith(".jar") }
+            .filterNot { it.name.contains("-sources") || it.name.contains("-javadoc") }
+            .sortedBy { it.name }
+            .forEach { file ->
+                if (copied.add(file.name)) file.copyTo(File(out, file.name), overwrite = true)
+            }
+        logger.lifecycle("bundleLibs: ${copied.size} jars")
+    }
 }
 
 val bundleModules = tasks.register<Sync>("bundleModules") {
     group = "bundle"
     description = "Copies thin module jars into build/bundle/modules"
-    dependsOn(moduleJarTasks)
+    dependsOn(moduleJars.map { project(":$it").tasks.named("jar") })
     into(bundleRoot.map { it.dir("modules") })
     moduleJars.forEach { path ->
         from(project(":$path").layout.buildDirectory.dir("libs")) {
@@ -39,21 +70,11 @@ val bundleModules = tasks.register<Sync>("bundleModules") {
     }
 }
 
-val bundleLibs = tasks.register<Sync>("bundleLibs") {
+val bundleLibs = tasks.register<BundleLibsTask>("bundleLibs") {
     group = "bundle"
     description = "Collects dependencies shared by every runtime module"
-    into(bundleRoot.map { it.dir("libs") })
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    moduleJars.filter { it != "loader" }.forEach { path ->
-        val runtime = project(":$path").configurations.getByName("runtimeClasspath")
-        from(runtime) {
-            exclude("*-sources.jar", "*-javadoc.jar")
-        }
-    }
-    // The game server pulls the widest dependency set.
-    from(project(":loader").configurations.getByName("runtimeClasspath")) {
-        exclude("*-sources.jar", "*-javadoc.jar")
-    }
+    classpath.from(moduleJars.map { project(":$it").configurations.getByName("runtimeClasspath") })
+    outputDir.set(bundleRoot.map { it.dir("libs") })
 }
 
 val bundleProxy = tasks.register<Sync>("bundleProxy") {
