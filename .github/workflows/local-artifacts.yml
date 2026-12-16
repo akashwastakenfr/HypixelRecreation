@@ -39,10 +39,11 @@ jobs:
         run: |
           set -eu
           cd build/bundle
-          find . -name '*.jar' -print0 | xargs -0 sha256sum > SHA256SUMS.txt
+          test -f main-classes.properties
+          find . -name '*.jar' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf ../bundle.tar .
           cd ..
-          tar -cf bundle.tar bundle
-          zstd -19 --long=27 -T0 -q -o bundle.tar.zst bundle.tar
+          zstd -19 --long=27 -T0 -q -f -o bundle.tar.zst bundle.tar
           ls -lh bundle.tar bundle.tar.zst
 
       - name: Upload zstd bundle
