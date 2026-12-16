@@ -230,7 +230,7 @@ public class TypeHubLoader implements SkyBlockTypeLoader {
 				.setAttribute(EnvironmentAttribute.FOG_COLOR, new Color(0xc0d8ff))
 				.setAttribute(EnvironmentAttribute.SKY_COLOR, new Color(0x78a7ff))
 				.setAttribute(EnvironmentAttribute.AMBIENT_LIGHT_COLOR, Color.WHITE)
-				.timelines(MinecraftServer.getTimelineRegistry().getTag(TagKey.ofHash("#minecraft:in_overworld")))
+				.timelines(TagKey.ofHash("#minecraft:in_overworld"))
 				.skylight(true)
 				.build());
 	}
