@@ -201,8 +201,10 @@ for entry in "main:Main Lobby" "hub:SkyBlock Hub" "island:SkyBlock Island"; do
 done
 
 # ---- 8. Remaining server types ----
-echo "[extra] Starting SkyBlock areas, minigame lobbies and replay viewer..."
-bash "$SCRIPT_DIR/start-extra.sh"
+if [ "${SKIP_EXTRA:-0}" != "1" ]; then
+    echo "[extra] Starting SkyBlock areas and BedWars/SkyWars servers..."
+    bash "$SCRIPT_DIR/start-extra.sh"
+fi
 
 echo ""
 echo "Server is up. Connect your Minecraft client to <phone-ip>:25565 (offline mode)."
