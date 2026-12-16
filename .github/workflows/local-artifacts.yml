@@ -31,17 +31,31 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
 
-      - name: Build shadow jars
-        run: ./gradlew shadowJar --no-daemon --parallel --build-cache -Dorg.gradle.jvmargs="-Xmx4g"
+      - name: Build modules
+        run: ./gradlew bundle --no-daemon --parallel --build-cache -Dorg.gradle.jvmargs="-Xmx4g"
 
-      - name: Upload jars
+      - name: Pack bundle
+        run: |
+          set -eu
+          cd build/bundle
+          find . -name '*.jar' -print0 | xargs -0 sha256sum > SHA256SUMS.txt
+          cd ..
+          tar -cf bundle.tar bundle
+          zstd -19 --long=27 -T0 -q -o bundle.tar.zst bundle.tar
+          ls -lh bundle.tar bundle.tar.zst
+
+      - name: Upload zstd bundle
         uses: actions/upload-artifact@v4
         with:
-          name: hypixel-jars
-          path: "**/build/libs/*.jar"
-          retention-days: 5
-          compression-level: 6
-          if-no-files-found: error
+          name: hypixel-bundle-zst
+          path: build/bundle.tar.zst
+          retention-days: 3
+
+      - name: Upload deflate bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: hypixel-bundle-tar
+          path: build/bundle.tar
+          retention-days: 3
+          compression-level: 9

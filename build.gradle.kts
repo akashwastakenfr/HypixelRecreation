@@ -78,3 +78,5 @@ subprojects {
         useJUnitPlatform()
     }
 }
+
+apply(from = "bundle.gradle.kts")
