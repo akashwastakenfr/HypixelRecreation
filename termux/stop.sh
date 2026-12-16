@@ -20,6 +20,7 @@ stop_named() {
 }
 
 echo "Stopping game servers, pack server, proxy, limbo, redis and mongod..."
+stop_named main
 stop_named lobby
 stop_named hub
 stop_named island

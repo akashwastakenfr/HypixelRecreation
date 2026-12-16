@@ -135,10 +135,15 @@ fi
 echo "[services] Backend services (bazaar, auction house, elections, party, ...)"
 HYPIXEL_RUNTIME="$ROOT" bash "$SCRIPT_DIR/start-services.sh"
 
-# ---- 3. PicoLimbo ----
-# PicoLimbo loads glibc via JNA, which fails on Android/Termux. The proxy only
-# sends players through limbo when require-auth is enabled.
-echo "[3/7] PicoLimbo (skipped: only used when require-auth is enabled)"
+# ---- 3. PicoLimbo (inside Ubuntu proot; JNA needs glibc) ----
+echo "[3/7] PicoLimbo"
+if port_open 65535; then
+    echo "  already listening on 65535"
+else
+    ( cd "$ROOT" && nohup proot-distro login ubuntu -- bash "$ROOT/run-limbo-inside.sh" > "$LOGS/limbo.out.log" 2>&1 & echo $! > "$DATA/limbo.pid" )
+    wait_port 65535 90 "$(pid_of limbo)" || fail "PicoLimbo failed to open port 65535 - see $LOGS/limbo.out.log"
+    echo "  up (pid $(pid_of limbo))"
+fi
 
 # ---- 4. Velocity proxy ----
 echo "[4/7] Velocity proxy"
@@ -175,13 +180,13 @@ start_game() {
         > "$LOGS/$name.out.log" 2>&1 & echo $! > "$DATA/$name.pid" )
     echo "  starting $name (pid $(pid_of "$name"))"
 }
-start_game lobby PROTOTYPE_LOBBY "$LOBBY_HEAP" 50
+start_game main MAIN_LOBBY "$LOBBY_HEAP" 50
 start_game hub SKYBLOCK_HUB "$HUB_HEAP" 20
 start_game island SKYBLOCK_ISLAND "$ISLAND_HEAP" 20
 
 # ---- 7. Wait for readiness ----
 echo "[7/7] Waiting for game servers to finish loading..."
-for entry in "lobby:Prototype Lobby" "hub:SkyBlock Hub" "island:SkyBlock Island"; do
+for entry in "main:Main Lobby" "hub:SkyBlock Hub" "island:SkyBlock Island"; do
     name="${entry%%:*}"
     label="${entry#*:}"
     if wait_log "$name" 420; then
