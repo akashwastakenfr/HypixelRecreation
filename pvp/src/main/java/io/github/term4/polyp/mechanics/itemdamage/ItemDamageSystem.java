@@ -10,6 +10,7 @@ import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.kyori.adventure.key.Key;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.ItemEntity;
 import net.minestom.server.event.Event;
@@ -17,12 +18,14 @@ import net.minestom.server.event.EventNode;
 import net.minestom.server.item.Material;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.item.component.DamageResistant;
+import net.minestom.server.registry.Registry;
 import net.minestom.server.registry.RegistryKey;
 import net.minestom.server.entity.damage.DamageType;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -182,11 +185,22 @@ public final class ItemDamageSystem implements MechanicsModule {
     private static boolean resistsByComponent(ItemEntity item, Key source) {
         DamageResistant resistant = item.getItemStack().get(DataComponents.DAMAGE_RESISTANT);
         if (resistant == null) return false;
-        for (RegistryKey<DamageType> type : resistant.types()) {
-            if (sourceOf(type.key()).equals(source)) return true;
+        Registry<DamageType> registry = MinecraftServer.getDamageTypeRegistry();
+        for (Key damageType : DAMAGE_TYPES) {
+            if (!sourceOf(damageType).equals(source)) continue;
+            if (resistant.types().contains(registry, RegistryKey.of(damageType))) return true;
         }
         return false;
     }
+
+    /** Every damage type that {@link #sourceOf(Key)} maps to a charged source. */
+    private static final List<Key> DAMAGE_TYPES = List.of(
+            Key.key("minecraft:in_fire"),
+            Key.key("minecraft:on_fire"),
+            Key.key("minecraft:lava"),
+            Key.key("minecraft:cactus"),
+            Key.key("minecraft:explosion"),
+            Key.key("minecraft:player_explosion"));
 
     /** Vanilla damage type -> the source key it arrives as here. */
     private static Key sourceOf(Key damageType) {

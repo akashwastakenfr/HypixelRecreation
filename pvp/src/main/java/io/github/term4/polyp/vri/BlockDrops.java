@@ -4,6 +4,7 @@ import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.item.Enchants;
 import net.kyori.adventure.key.Key;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -80,7 +81,7 @@ public final class BlockDrops {
             ItemStack tool = e.getPlayer().getItemInMainHand();
             Tool component = tool.get(DataComponents.TOOL);
             boolean correct = !e.getBlock().requiresTool()
-                    || (component != null && component.isCorrectForDrops(e.getBlock().registryKey()));
+                    || (component != null && component.isCorrectForDrops(e.getBlock().registryKey(), MinecraftServer.getRegistries().blocks()));
             DropContext ctx = new DropContext(e.getPlayer(), e.getBlock(), tool,
                     Enchants.level(tool, FORTUNE), Enchants.level(tool, SILK_TOUCH) > 0, correct);
 
