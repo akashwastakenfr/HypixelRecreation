@@ -4,25 +4,18 @@
 // Storing each jar once turns a 529 MB runtime tree into something small enough to
 // download in seconds.
 //
-// Notes on Gradle 9:
-//  * A project may not resolve another project's configuration while tasks run in
-//    parallel, so every module stages its own runtimeClasspath via `stageRuntimeLibs`.
-//  * Staged dirs are per module, so the merge task must deduplicate by file name AND
-//    verify content hashes before dropping a candidate.
+// Constraints that shaped this file:
+//  * Gradle 9 rejects task classes declared inside a .gradle.kts script
+//    ("non-static inner class"), so everything below uses plain tasks with doLast.
+//  * A project may not resolve another project's configuration while tasks run,
+//    so each module stages its own runtimeClasspath into build/bundle-stage/<module>.
+//  * Staged dirs are per module, so the merge must dedupe by name and verify hashes.
 //
-// No module uses shadow relocation/minimization (verified), so thin jars on a shared
-// classpath behave exactly like the fat jars did.
+// No module uses shadow relocation or minimization (verified), so thin jars sharing
+// one classpath behave exactly like the fat jars did.
 
-import org.gradle.api.DefaultTask
-import org.gradle.api.Project
-import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.plugins.JavaApplication
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
 import java.io.File
 import java.security.MessageDigest
 
@@ -48,7 +41,7 @@ val moduleJars = listOf(
     "service.store",
 )
 
-// Modules that do not expose their entry point through the application plugin.
+// Modules whose entry point is not exposed through the application plugin.
 val manualMainClasses = mapOf(
     "loader" to "net.swofty.loader.Hypixel",
     "packer" to "net.swofty.packer.HypixelPackServer",
@@ -67,63 +60,57 @@ fun sha256(file: File): String {
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
-abstract class StageRuntimeLibs : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val classpath: ConfigurableFileCollection
-
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @TaskAction
-    fun stage() {
-        val out = outputDir.get().asFile
-        out.deleteRecursively()
-        out.mkdirs()
-
-        val copied = mutableSetOf<String>()
-        classpath.files
-            .filter { it.isFile && it.name.endsWith(".jar") }
-            .filterNot { it.name.contains("-sources") || it.name.contains("-javadoc") }
-            .sortedBy { it.name }
-            .forEach { file ->
-                if (copied.add(file.name)) file.copyTo(File(out, file.name), overwrite = true)
-            }
-        logger.info("staged {} runtime jars for {}", copied.size, name)
-    }
-}
-
 fun Project.registerRuntimeLibs(): String {
-    tasks.register<StageRuntimeLibs>("stageRuntimeLibs") {
+    val outDir = rootProject.layout.buildDirectory.dir("bundle-stage/${projectDir.name}")
+    tasks.register("stageRuntimeLibs") {
         group = "bundle"
-        classpath.from(configurations.getByName("runtimeClasspath"))
-        outputDir.set(rootProject.layout.buildDirectory.dir("bundle-stage/${projectDir.name}"))
+        val runtime = configurations.getByName("runtimeClasspath")
+        inputs.files(runtime)
+            .withPropertyName("runtimeClasspath")
+            .withPathSensitivity(PathSensitivity.NONE)
+        outputs.dir(outDir)
+        doLast {
+            val out = outDir.get().asFile
+            out.deleteRecursively()
+            out.mkdirs()
+
+            val copied = mutableSetOf<String>()
+            runtime.files
+                .filter { it.isFile && it.name.endsWith(".jar") }
+                .filterNot { it.name.contains("-sources") || it.name.contains("-javadoc") }
+                .sortedBy { it.name }
+                .forEach { file ->
+                    if (copied.add(file.name)) file.copyTo(File(out, file.name), overwrite = true)
+                }
+            logger.info("staged {} runtime jars for {}", copied.size, name)
+        }
     }
     return "${project.path}:stageRuntimeLibs"
 }
 
 val stagedTasks = moduleJars.map { path -> project(":$path").registerRuntimeLibs() }
 
-abstract class MergeLibs : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val staged: ConfigurableFileCollection
+val stagedTree = fileTree(stageRoot) { include("**/*.jar") }
 
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @TaskAction
-    fun merge() {
-        val out = outputDir.get().asFile
+val bundleLibs = tasks.register("bundleLibs") {
+    group = "bundle"
+    description = "Merges shared runtime dependencies into build/bundle/libs, one copy each"
+    dependsOn(stagedTasks)
+    inputs.files(stagedTree)
+        .withPropertyName("stagedJars")
+        .withPathSensitivity(PathSensitivity.NONE)
+    val outDir = bundleRoot.map { it.dir("libs") }
+    outputs.dir(outDir)
+    doLast {
+        val out = outDir.get().asFile
         out.deleteRecursively()
         out.mkdirs()
 
         // The game server depends on everything, so its jars win any conflict.
         fun rank(dir: String) = if (dir == "loader") 0 else 1
 
-        val candidates = staged.files
+        val candidates = stagedTree.files
             .filter { it.isFile && it.name.endsWith(".jar") }
-            .filterNot { it.name.contains("-sources") || it.name.contains("-javadoc") }
             .sortedWith(compareBy<File>({ rank(it.parentFile.name) }, { it.name }, { it.parentFile.name }))
 
         val kept = LinkedHashMap<String, File>()
@@ -157,14 +144,6 @@ abstract class MergeLibs : DefaultTask() {
     }
 }
 
-val bundleLibs = tasks.register<MergeLibs>("bundleLibs") {
-    group = "bundle"
-    description = "Merges shared runtime dependencies into build/bundle/libs, one copy each"
-    dependsOn(stagedTasks)
-    staged.from(stageRoot)
-    outputDir.set(bundleRoot.map { it.dir("libs") })
-}
-
 val bundleModules = tasks.register<Sync>("bundleModules") {
     group = "bundle"
     description = "Copies thin module jars into build/bundle/modules"
@@ -172,7 +151,8 @@ val bundleModules = tasks.register<Sync>("bundleModules") {
     into(bundleRoot.map { it.dir("modules") })
     moduleJars.forEach { path ->
         from(project(":$path").layout.buildDirectory.dir("libs")) {
-            include("*.jar")
+            // Project-name prefix also keeps any shadow/fat jar out of modules/.
+            include("${path.replace(':', '.')}-*.jar")
             exclude("*-sources.jar", "*-javadoc.jar")
         }
     }
@@ -191,8 +171,9 @@ val bundleProxy = tasks.register<Sync>("bundleProxy") {
 // Plain task, not Sync: Sync would delete the freshly staged libs/modules/proxy.
 tasks.register("bundleManifest") {
     group = "bundle"
-    description = "Writes main-class map and launch notes into the bundle"
+    description = "Writes the module-jar to main-class map"
     dependsOn(":bundleModules")
+    outputs.upToDateWhen { false }
     doLast {
         val lines = moduleJars.mapNotNull { path ->
             val module = project(":$path")
@@ -200,15 +181,19 @@ tasks.register("bundleManifest") {
                 ?.mainClass?.orNull
                 ?: manualMainClasses[path]
                 ?: return@mapNotNull null
-            val jarName = module.tasks.named("jar").get().outputs.files.files
-                .firstOrNull { it.name.endsWith(".jar") }?.name
+            val prefix = path.replace(':', '.')
+            val jar = module.layout.buildDirectory.dir("libs").get().asFile
+                .listFiles { f: File -> f.name.startsWith("$prefix-") && f.name.endsWith(".jar") }
+                ?.firstOrNull()
                 ?: return@mapNotNull null
-            "$jarName=$mainClass"
+            "${jar.name}=$mainClass"
         }
         val out = bundleRoot.get().asFile
+        out.mkdirs()
         File(out, "main-classes.properties").writeText(
             "# module jar -> main class\n" + lines.joinToString("\n", postfix = "\n")
         )
+        logger.lifecycle("bundleManifest: {} entry points", lines.size)
     }
 }
 

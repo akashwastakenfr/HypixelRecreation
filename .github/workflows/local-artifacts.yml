@@ -35,6 +35,17 @@ jobs:
       - name: Build modules
         run: ./gradlew bundle --no-daemon --parallel --continue --build-cache --no-configuration-cache -Dorg.gradle.jvmargs="-Xmx4g"
 
+      - name: Verify bundle
+        run: |
+          set -eu
+          modules=$(find build/bundle/modules -name '*.jar' | wc -l)
+          libs=$(find build/bundle/libs -name '*.jar' | wc -l)
+          echo "modules=$modules libs=$libs"
+          test "$modules" -ge 16
+          test "$libs" -ge 20
+          test "$(find build/bundle -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 3
+          du -sh build/bundle/libs build/bundle/modules build/bundle/proxy
+
       - name: Pack bundle
         run: |
           set -eu
