@@ -86,8 +86,9 @@ if port_open 27017; then
 else
     MONGOD="$HOME/tools/mongo/mongod"
     [ -x "$MONGOD" ] || fail "mongod missing - run: bash termux/install.sh"
-    REL_ROOT="${ROOT#"$HOME"}"
-    IN_PROOT="/root${REL_ROOT}"
+    # proot-distro keeps the Termux paths visible inside the rootfs, so the
+    # Termux-side absolute paths work unchanged for mongod's config too.
+    IN_PROOT="$ROOT"
     CACHE_GB="$(awk "BEGIN { printf \"%.3f\", ${MONGO_CACHE_MB} / 1024 }")"
     cat > "$DATA/mongod-termux.yaml" <<EOF
 storage:
@@ -108,7 +109,7 @@ net:
 security:
   javascriptEnabled: false
 EOF
-    ( nohup proot-distro login ubuntu -- /root/tools/mongo/mongod --config "$IN_PROOT/data/mongod-termux.yaml" --quiet > "$LOGS/mongod.out.log" 2>&1 & echo $! > "$DATA/mongod.pid" )
+    ( nohup proot-distro login ubuntu -- "$MONGOD" --config "$IN_PROOT/data/mongod-termux.yaml" --quiet > "$LOGS/mongod.out.log" 2>&1 & echo $! > "$DATA/mongod.pid" )
     if ! wait_port 27017 90 "$(pid_of mongod)"; then
         tail -n 20 "$LOGS/mongod.out.log" 2>/dev/null
         tail -n 20 "$LOGS/mongod.log" 2>/dev/null
@@ -130,14 +131,9 @@ else
 fi
 
 # ---- 3. PicoLimbo ----
-echo "[3/7] PicoLimbo"
-if port_open 65535; then
-    echo "  already listening on 65535"
-else
-    start_proc limbo "$ROOT/configuration" "$JAVA_BIN" "${JAVA_COMMON[@]}" -Xms16m -Xmx${LIMBO_HEAP}m -jar PicoLimbo.jar --config server.toml
-    wait_port 65535 90 "$(pid_of limbo)" || fail "PicoLimbo failed to open port 65535 - see $LOGS/limbo.out.log"
-    echo "  up (pid $(pid_of limbo))"
-fi
+# PicoLimbo loads glibc via JNA, which fails on Android/Termux. The proxy only
+# sends players through limbo when require-auth is enabled.
+echo "[3/7] PicoLimbo (skipped: only used when require-auth is enabled)"
 
 # ---- 4. Velocity proxy ----
 echo "[4/7] Velocity proxy"
@@ -168,8 +164,10 @@ start_game() {
         echo "  $name already running (pid $(pid_of "$name"))"
         return 0
     fi
-    start_proc "$name" "$ROOT" "$JAVA_BIN" "${JAVA_COMMON[@]}" -Xms64m -Xmx${heap}m \
-        -cp "libs/*:modules/loader-3.0.jar" net.swofty.loader.Hypixel "$type" --max-players "$max"
+    # Game servers run inside the Ubuntu proot rootfs with a Linux arm64 JDK:
+    # .polar world loading needs zstd-jni's glibc shared library.
+    ( cd "$ROOT" && nohup proot-distro login ubuntu -- bash "$ROOT/run-game-inside.sh" "$type" "$heap" "$max" \
+        > "$LOGS/$name.out.log" 2>&1 & echo $! > "$DATA/$name.pid" )
     echo "  starting $name (pid $(pid_of "$name"))"
 }
 start_game lobby PROTOTYPE_LOBBY "$LOBBY_HEAP" 50
