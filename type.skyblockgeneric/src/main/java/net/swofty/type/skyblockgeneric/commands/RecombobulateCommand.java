@@ -8,7 +8,7 @@ import net.swofty.type.skyblockgeneric.item.updater.PlayerItemOrigin;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.generic.user.categories.Rank;
 
-@CommandParameters(labels = "recomb",
+@CommandParameters(labels = "recomb recombobulate",
         description = "Recombobulates the item in the players hand",
         usage = "/recombobulate",
         permission = Rank.STAFF,

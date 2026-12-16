@@ -14,7 +14,7 @@ import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
 import java.util.UUID;
 
-@CommandParameters(labels = "cooperativeleave",
+@CommandParameters(labels = "cooperativeleave coopleave",
         description = "Leaves the current coop",
         usage = "/coopleave",
         permission = Rank.DEFAULT,

@@ -5,7 +5,7 @@ import net.swofty.type.generic.command.HypixelCommand;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.generic.user.categories.Rank;
 
-@CommandParameters(labels = "resetmystocksnow",
+@CommandParameters(labels = "resetmystocksnow resetmystocks",
         description = "Resets your shop stocks back to MAXIMUM",
         usage = "/resetmystocks",
         permission = Rank.STAFF,

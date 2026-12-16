@@ -35,3 +35,5 @@ for row in \
     fi
     printf "  %-18s %-8s %-16s pid=%s\n" "$label" "$state" "$port_text" "${pid:--}"
 done
+running_services=$(pgrep -f "modules/service\." 2>/dev/null | wc -l | tr -d ' ')
+printf "  %-18s %s/14\n" "Backend services" "$running_services"

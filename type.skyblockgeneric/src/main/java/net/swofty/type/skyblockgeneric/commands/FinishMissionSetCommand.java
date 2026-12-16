@@ -11,7 +11,7 @@ import net.swofty.type.generic.user.categories.Rank;
 
 import java.util.Arrays;
 
-@CommandParameters(labels = "clearmissionset completemissionset",
+@CommandParameters(labels = "clearmissionset completemissionset finishmissionset",
         description = "Clears the mission set given",
         usage = "/finishmissionset <set>",
         permission = Rank.STAFF,

@@ -4,6 +4,7 @@
 # Re-running skips anything that is already listening/running.
 set -uo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${HYPIXEL_RUNTIME:-$HOME/HypixelRuntime}"
 DATA="$ROOT/data"
 LOGS="$ROOT/logs"
@@ -129,6 +130,10 @@ else
     wait_port 6379 30 "$(pid_of redis)" || fail "redis failed to open port 6379 - see $LOGS/redis.log"
     echo "  up (pid $(pid_of redis))"
 fi
+
+# ---- 2b. Backend services ----
+echo "[services] Backend services (bazaar, auction house, elections, party, ...)"
+HYPIXEL_RUNTIME="$ROOT" bash "$SCRIPT_DIR/start-services.sh"
 
 # ---- 3. PicoLimbo ----
 # PicoLimbo loads glibc via JNA, which fails on Android/Termux. The proxy only

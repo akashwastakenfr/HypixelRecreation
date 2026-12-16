@@ -13,7 +13,7 @@ import net.swofty.type.generic.user.categories.Rank;
 @CommandParameters(description = "Modifies the NBT of the item in your hand",
         usage = "/changenbt <key> <value>",
         permission = Rank.STAFF,
-        labels = "editnbt",
+        labels = "editnbt changenbt",
         allowsConsole = false)
 public class ChangeNBTCommand extends HypixelCommand {
     @Override

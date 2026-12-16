@@ -43,6 +43,11 @@ public class SkyBlockLevelCause {
             CAUSES.put("level-" + i, new LevelCause(i));
         }
 
+        // Admin cause that grants the cumulative XP threshold for a target level
+        for (int i = 0; i <= 500; i++) {
+            CAUSES.put("admin-level-" + i, new AdminLevelCause(i));
+        }
+
         for (int dose = 1; dose <= 3; dose++) {
             CAUSES.put("metaphysical-serum-" + dose, new MetaphysicalSerumLevelCause(dose));
         }

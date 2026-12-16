@@ -8,7 +8,7 @@ import net.swofty.type.generic.command.HypixelCommand;
 import net.swofty.type.generic.user.HypixelPlayer;
 import net.swofty.type.generic.user.categories.Rank;
 
-@CommandParameters(labels = "setvelocity",
+@CommandParameters(labels = "setvelocity velocity",
 		description = "Sets the velocity of a player",
 		usage = "/velocity <player> <x> <y> <z>",
 		permission = Rank.STAFF,

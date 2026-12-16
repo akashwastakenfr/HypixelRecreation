@@ -26,6 +26,9 @@ stop_named island
 stop_named packer
 stop_named velocity
 stop_named limbo
+for name in api auctionhouse bazaar darkauction elections friend guild itemtracker jacobscontest orchestrator party punishment replay store; do
+    stop_named "svc-$name"
+done
 stop_named redis
 stop_named mongod
 
@@ -36,5 +39,6 @@ pkill -f "net.swofty.loader.Hypixel" 2>/dev/null || true
 pkill -f "net.swofty.packer.HypixelPackServer" 2>/dev/null || true
 pkill -f "PicoLimbo.jar" 2>/dev/null || true
 pkill -f "velocity.jar" 2>/dev/null || true
+pkill -f "modules/service\." 2>/dev/null || true
 
 echo "Everything stopped."

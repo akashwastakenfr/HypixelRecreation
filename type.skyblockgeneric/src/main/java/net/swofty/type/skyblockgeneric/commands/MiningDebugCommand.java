@@ -17,7 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@CommandParameters(labels = "mininginfo",
+@CommandParameters(labels = "mininginfo miningdebug",
         description = "Debug command to display mining handler relationships",
         usage = "/miningdebug",
         permission = Rank.STAFF,

@@ -18,6 +18,8 @@ public class BazaarService implements SkyBlockService {
         BazaarMarket.get();
         // load persisted orders
         OrderRepository.loadAll();
+        // seed NPC market orders from configuration/bazaar-defaults.json (if present)
+        BazaarDefaults.seed();
 
         SkyBlockService.init(new BazaarService());
     }

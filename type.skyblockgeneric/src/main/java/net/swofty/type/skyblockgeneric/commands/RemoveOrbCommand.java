@@ -6,7 +6,7 @@ import net.swofty.type.skyblockgeneric.data.crystals.CrystalCatalog;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.generic.user.categories.Rank;
 
-@CommandParameters(labels = "deleteorb",
+@CommandParameters(labels = "deleteorb removeorb",
         description = "Deletes orbs at the player's location.",
         usage = "/removeorb",
         permission = Rank.STAFF,
