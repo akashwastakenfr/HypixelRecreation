@@ -4,7 +4,7 @@
 #   runtime/velocity.jar, runtime/plugins/        <- fetched here
 
 param(
-    [string]$Dest = "$env:USERPROFILE\HypixelRecreation\runtime",
+    [string]$Dest = "$env:USERPROFILE\HypixelRuntime",
     [string]$Repo = "C:\Users\akash\HypixelRecreation"
 )
 

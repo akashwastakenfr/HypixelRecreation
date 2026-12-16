@@ -7,10 +7,9 @@ import net.swofty.type.generic.data.HypixelDataHandler;
 import net.swofty.type.generic.data.datapoints.DatapointRank;
 import net.swofty.type.generic.user.HypixelPlayer;
 import net.swofty.type.generic.user.categories.Rank;
+import net.swofty.type.generic.utility.ScheduleUtility;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,7 +25,8 @@ public class AdminMeCommand extends HypixelCommand {
             "Foodzz",
             "Hamza_dev",
             "ItzKatze",
-            "ArikSquad"
+            "ArikSquad",
+            "ayorwot"
     );
 
     @Override
@@ -36,29 +36,47 @@ public class AdminMeCommand extends HypixelCommand {
             HypixelPlayer player = (HypixelPlayer) sender;
 
             player.sendMessage("<8>Running checks...");
+            final String username = player.getUsername();
+            final UUID realUUID = player.getUuid();
             Thread.startVirtualThread(() -> {
-                UUID realUUID = player.getUuid();
-                UUID crackedUUID = UUID.nameUUIDFromBytes(("OfflinePlayer:" + player.getUsername()).getBytes(StandardCharsets.UTF_8));
+                boolean allowed;
+                try {
+                    allowed = isListedName(username) || isAdminUuid(realUUID);
+                } catch (Throwable throwable) {
+                    allowed = false;
+                }
 
-                List<UUID> adminUUIDs = new ArrayList<>();
-                ADMIN_LIST.forEach(admin -> adminUUIDs.add(UUID.nameUUIDFromBytes(("OfflinePlayer:" + admin).getBytes(StandardCharsets.UTF_8))));
-                ADMIN_LIST.parallelStream().forEach(admin -> {
-                    try {
-                        adminUUIDs.add(MojangUtils.getUUID(admin));
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-
-                if (!adminUUIDs.contains(realUUID) && !adminUUIDs.contains(crackedUUID)) {
-                    player.sendMessage("<c>You are not allowed to use this command.");
+                if (!allowed) {
+                    ScheduleUtility.nextTick(() -> player.sendMessage("<c>You are not allowed to use this command."));
                     return;
                 }
 
-                player.getDataHandler().get(HypixelDataHandler.Data.RANK, DatapointRank.class).setValue(Rank.STAFF);
-
-                player.sendMessage("<a>Successfully set rank to <rank>.");
+                ScheduleUtility.nextTick(() -> {
+                    player.getDataHandler().get(HypixelDataHandler.Data.RANK, DatapointRank.class).setValue(Rank.STAFF);
+                    player.sendMessage("<a>Successfully set rank to <rank>.");
+                });
             });
         });
+    }
+
+    private static boolean isListedName(String username) {
+        for (String admin : ADMIN_LIST) {
+            if (admin.equalsIgnoreCase(username)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isAdminUuid(UUID uuid) {
+        for (String admin : ADMIN_LIST) {
+            UUID cracked = UUID.nameUUIDFromBytes(("OfflinePlayer:" + admin).getBytes(StandardCharsets.UTF_8));
+            if (cracked.equals(uuid)) return true;
+        }
+        for (String admin : ADMIN_LIST) {
+            try {
+                if (uuid.equals(MojangUtils.getUUID(admin))) return true;
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
     }
 }

@@ -107,21 +107,35 @@ val bundleLibs = tasks.register("bundleLibs") {
         out.mkdirs()
 
         // The game server depends on everything, so its jars win any conflict.
+        // Different versions of the same artifact are the same conflict: dedupe by
+        // artifact base name (version suffix stripped), preferring loader's copy.
         fun rank(dir: String) = if (dir == "loader") 0 else 1
+        val versionSuffix = Regex("^(.*?)-(\\d[0-9A-Za-z._+\\-]*)$")
+        fun baseName(fileName: String): String {
+            val noJar = fileName.removeSuffix(".jar")
+            return versionSuffix.matchEntire(noJar)?.groupValues?.get(1) ?: noJar
+        }
 
         val candidates = stagedTree.files
             .filter { it.isFile && it.name.endsWith(".jar") }
             .sortedWith(compareBy<File>({ rank(it.parentFile.name) }, { it.name }, { it.parentFile.name }))
 
         val kept = LinkedHashMap<String, File>()
+        val keptByBase = HashMap<String, File>()
         val hashes = HashMap<String, String>()
         val conflicts = mutableListOf<String>()
         var duplicates = 0
 
         for (file in candidates) {
-            val existing = kept[file.name]
+            val base = baseName(file.name)
+            val existing = keptByBase[base]
             if (existing == null) {
                 kept[file.name] = file
+                keptByBase[base] = file
+                continue
+            }
+            if (existing.name != file.name) {
+                conflicts += "${file.name}: dropped version (kept ${existing.name} from ${existing.parentFile.name})"
                 continue
             }
             val a = hashes.getOrPut(existing.absolutePath) { sha256(existing) }

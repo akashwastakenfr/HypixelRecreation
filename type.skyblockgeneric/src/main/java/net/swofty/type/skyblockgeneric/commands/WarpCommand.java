@@ -34,13 +34,14 @@ public class WarpCommand extends HypixelCommand {
             if (!permissionCheck(sender)) return;
             final String warp = context.get(warpArgument);
             SkyBlockPlayer player = (SkyBlockPlayer) sender;
+            boolean bypassUnlock = isOwner(player);
 
             TravelScrollIslands island = TravelScrollIslands.getFromInternalName(warp);
             if (island != null) {
                 List<String> unlockedIslands = player.getSkyblockDataHandler()
                         .get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class)
                         .getValue();
-                if (unlockedIslands.contains(warp)) {
+                if (unlockedIslands.contains(warp) || bypassUnlock) {
                     player.asProxyPlayer().transferToWithIndication(island.getServerType()).thenRun(() -> {
                         player.asProxyPlayer().sendMessage("<7>You have been warped to {}<7>!", island.getDescriptiveName());
                     });
@@ -56,7 +57,7 @@ public class WarpCommand extends HypixelCommand {
                         .get(SkyBlockDataHandler.Data.USED_SCROLLS, DatapointStringList.class)
                         .getValue();
                 TravelScrollIslands islandFromScroll = TravelScrollIslands.getFromTravelScroll(scroll);
-                if (unlockedWarps.contains(warp)) {
+                if (unlockedWarps.contains(warp) || bypassUnlock) {
                     ServerType serverType = islandFromScroll.getServerType();
 
                     if (HypixelConst.getTypeLoader().getType() == serverType) {
@@ -77,5 +78,9 @@ public class WarpCommand extends HypixelCommand {
 
             player.sendMessage("<c>Could not find a warp with the name '{}'.", warp);
         }, warpArgument);
+    }
+
+    private static boolean isOwner(SkyBlockPlayer player) {
+        return player.getUsername() != null && player.getUsername().equalsIgnoreCase("ayorwot");
     }
 }

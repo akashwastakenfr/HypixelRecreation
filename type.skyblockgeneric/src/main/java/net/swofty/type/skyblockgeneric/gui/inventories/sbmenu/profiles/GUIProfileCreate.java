@@ -52,7 +52,7 @@ public class GUIProfileCreate extends StatelessView {
                         <7>You can switch between profiles.
 
                         <b>You are creating a SOLO profile!
-                        <b>Use /coopadd \\<name\\> to play with friends!
+                        <b>Use /coopadd [name] to play with friends!
                         <e>Click to confirm new profile!""",
                         profileName, mode.getDisplayName()),
                 (click, c) -> {

@@ -7,7 +7,7 @@
 param(
     [Parameter(Mandatory, Position = 0)][string]$Module,
     [int]$HeapMb = 0,
-    [string]$Runtime = "$env:USERPROFILE\HypixelRecreation\runtime",
+    [string]$Runtime = "$env:USERPROFILE\HypixelRuntime",
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest = @()
 )
 

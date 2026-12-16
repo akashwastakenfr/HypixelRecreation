@@ -1,6 +1,6 @@
 param(
     [string]$RunId = "latest",
-    [string]$Dest = "$env:USERPROFILE\HypixelRecreation\runtime"
+    [string]$Dest = "$env:USERPROFILE\HypixelRuntime"
 )
 
 $ErrorActionPreference = "Stop"

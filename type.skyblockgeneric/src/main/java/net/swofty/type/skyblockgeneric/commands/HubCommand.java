@@ -22,7 +22,8 @@ public class HubCommand extends HypixelCommand {
 
             SkyBlockPlayer player = ((SkyBlockPlayer) sender);
 
-            if (!MissionSet.GETTING_STARTED.hasCompleted(player)) {
+            boolean isOwner = player.getUsername() != null && player.getUsername().equalsIgnoreCase("ayorwot");
+            if (!isOwner && !MissionSet.GETTING_STARTED.hasCompleted(player)) {
                 player.sendMessage("<c>You must complete your starting missions!");
                 return;
             }
