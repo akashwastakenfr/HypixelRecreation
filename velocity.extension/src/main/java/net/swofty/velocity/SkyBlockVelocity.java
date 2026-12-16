@@ -354,6 +354,20 @@ public class SkyBlockVelocity {
             }
 
             if (ConfigProvider.settings().isRequireAuth()) {
+                String playerIp = AuthenticationDatabase.playerIp(player);
+                AuthenticationDatabase.AuthenticationData data = new AuthenticationDatabase(player.getUniqueId()).getAuthenticationData();
+
+                if (data != null && data.isKnownIp(playerIp)) {
+                    GameManager.GameServer lobby = findLobbyServer(player);
+                    if (lobby == null) {
+                        ProxyText.disconnect(player, "<c>There are no lobby servers available at the moment.");
+                        return;
+                    }
+                    player.sendMessage(Text.of("<a>Welcome back! Logged in automatically from a known IP."));
+                    event.setInitialServer(lobby.registeredServer());
+                    return;
+                }
+
                 unauthenticated.add(player.getUniqueId());
                 event.setInitialServer(limboServer);
 
@@ -361,13 +375,13 @@ public class SkyBlockVelocity {
                 player.sendMessage(Text.of("<a>All passwords are encrypted using modern standards, so you're safe!"));
                 player.sendMessage(Text.of(" "));
 
-                AuthenticationDatabase.AuthenticationData data = new AuthenticationDatabase(player.getUniqueId()).getAuthenticationData();
                 if (data == null) {
                     player.sendMessage(Text.of("<e>You must first register to play this server!"));
                     player.sendMessage(Text.of("<e>In the Minecraft chat, type <6>/register \\<password> \\<password><e>."));
                 } else {
                     player.sendMessage(Text.of("<e>In the Minecraft chat, type <6>/login \\<password><e>."));
                 }
+                player.sendMessage(Text.of("<7>You have 30 seconds to authenticate."));
 
                 server.getScheduler().buildTask(SkyBlockVelocity.getPlugin(), () -> {
                     if (player.isActive() && unauthenticated.contains(player.getUniqueId())) {
@@ -513,6 +527,19 @@ public class SkyBlockVelocity {
         ));
     }
 
+    private static GameManager.GameServer findLobbyServer(Player player) {
+        for (ServerType type : List.of(ServerType.MAIN_LOBBY, ServerType.PROTOTYPE_LOBBY)) {
+            if (!GameManager.hasType(type) || !GameManager.isAnyEmpty(type)) {
+                continue;
+            }
+            GameManager.GameServer server = BalanceConfigurations.getServerFor(player, type);
+            if (server != null) {
+                return server;
+            }
+        }
+        return null;
+    }
+
     private static GameManager.GameServer fallbackServer(Player player, ServerType serverType, RegisteredServer excluded) {
         LinkedHashSet<ServerType> candidates = new LinkedHashSet<>();
         if (serverType != null && !LobbyDestination.isSessionType(serverType)) {
@@ -560,7 +587,16 @@ public class SkyBlockVelocity {
 
         player.getCurrentServer().ifPresent(connection -> {
             if (connection.getServer() == limboServer) {
-                if (unauthenticated.contains(player.getUniqueId())) return;
+                if (unauthenticated.contains(player.getUniqueId())) {
+                    player.sendMessage(Text.of(" "));
+                    player.sendMessage(Text.of("<6><l>------------ <r><gold><l>Authentication Required <r><6><l>------------"));
+                    player.sendMessage(Text.of("<yellow>New account: <white>/register \\<password> \\<password>"));
+                    player.sendMessage(Text.of("<yellow>Already registered: <white>/login \\<password>"));
+                    player.sendMessage(Text.of("<gray>Same IP logs in automatically after the first login."));
+                    player.sendMessage(Text.of("<gray>You have 30 seconds to authenticate."));
+                    player.sendMessage(Text.of("<6><l>-----------------------------------------------------"));
+                    return;
+                }
 
                 player.sendMessage(Text.of("<c>You were spawned in Limbo."));
                 player.sendMessage(Text.of("<b>/limbo for more information."));

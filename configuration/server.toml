@@ -1,7 +1,7 @@
 # configuration for PicoLimbo
 bind = "0.0.0.0:65535"
-welcome_message = ""
-action_bar = ""
+welcome_message = "<gold><bold>Authentication Required</bold></gold><newline><yellow>New account: <white>/register \\<password\\> \\<password\\></white></yellow><newline><yellow>Already registered: <white>/login \\<password\\></white></yellow><newline><gray>Same IP logs in automatically after the first login.</gray>"
+action_bar = "<yellow>/register \\<password\\> \\<password\\></yellow> <gray>|</gray> <green>/login \\<password\\></green>"
 default_game_mode = "survival"
 hardcore = true
 fetch_player_skins = false
@@ -60,11 +60,11 @@ color = "pink"
 division = 0
 
 [title]
-enabled = false
-title = ""
-subtitle = ""
+enabled = true
+title = "<gold><bold>Authentication Required</bold></gold>"
+subtitle = "<yellow>/register <white>\\<password\\> \\<password\\></white></yellow> <gray>|</gray> <green>/login <white>\\<password\\></white></green>"
 fade_in = 10
-stay = 70
+stay = 100
 fade_out = 20
 
 [commands]

@@ -7,7 +7,7 @@ redis-uri: redis://localhost:6379
 # The secret key used to authenticate with Velocity proxy
 velocity-secret: ixmSUgWOgvs7
 # Whether to require player authentication on initial connection
-require-auth: false
+require-auth: true
 # Integrations with services
 integrations:
     # Whether to enable Spark for performance monitoring
@@ -15,7 +15,7 @@ integrations:
     # Whether to enable anti-cheat measures
     anticheat: false
     # Whether to enable ViaVersion for supporting multiple Minecraft versions. This may cause issues of any kind
-    via-version: false
+    via-version: true
     # The DSN to use for Sentry error tracking. If empty, Sentry will be disabled
     sentry-dsn: ''
 # Settings related to configuration of Limbo server connections

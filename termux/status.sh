@@ -17,7 +17,7 @@ for row in \
     "limbo:PicoLimbo:65535" \
     "velocity:Velocity proxy:25565" \
     "packer:Pack server:7270" \
-    "lobby:Prototype Lobby:0" \
+    "lobby:Main Lobby:0" \
     "hub:SkyBlock Hub:0" \
     "island:SkyBlock Island:0"; do
     name="${row%%:*}"

@@ -28,6 +28,8 @@ public class RegisterCommand implements SimpleCommand {
         AuthenticationDatabase.AuthenticationData data = new AuthenticationDatabase(player.getUniqueId()).getAuthenticationData();
         if (data != null) {
             player.sendMessage(Text.of("<c>You have already registered your account!"));
+            player.sendMessage(Text.of("<c>In the Minecraft chat, type <6>/login \\<password><c>."));
+            return;
         }
 
         String[] args = invocation.arguments();
@@ -43,7 +45,8 @@ public class RegisterCommand implements SimpleCommand {
         }
 
         AuthenticationDatabase.AuthenticationData newData = AuthenticationDatabase.makeFromPassword(args[1]);
-        new AuthenticationDatabase(player.getUniqueId()).setAuthenticationData(newData);
+        String ip = AuthenticationDatabase.playerIp(player);
+        new AuthenticationDatabase(player.getUniqueId()).setAuthenticationData(newData.withIp(ip));
 
         player.sendMessage(Text.of("<a>You have successfully registered your account!"));
         player.sendMessage(Text.of("<a>Now, in the Minecraft chat, type <6>/login \\<password><a>."));

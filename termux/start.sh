@@ -140,7 +140,7 @@ echo "[3/7] PicoLimbo"
 if port_open 65535; then
     echo "  already listening on 65535"
 else
-    ( cd "$ROOT" && nohup proot-distro login ubuntu -- bash "$ROOT/run-limbo-inside.sh" > "$LOGS/limbo.out.log" 2>&1 & echo $! > "$DATA/limbo.pid" )
+    ( cd "$ROOT" && HYPIXEL_RUNTIME="$ROOT" nohup proot-distro login ubuntu -- bash "$SCRIPT_DIR/run-limbo-inside.sh" > "$LOGS/limbo.out.log" 2>&1 & echo $! > "$DATA/limbo.pid" )
     wait_port 65535 90 "$(pid_of limbo)" || fail "PicoLimbo failed to open port 65535 - see $LOGS/limbo.out.log"
     echo "  up (pid $(pid_of limbo))"
 fi
@@ -176,7 +176,7 @@ start_game() {
     fi
     # Game servers run inside the Ubuntu proot rootfs with a Linux arm64 JDK:
     # .polar world loading needs zstd-jni's glibc shared library.
-    ( cd "$ROOT" && nohup proot-distro login ubuntu -- bash "$ROOT/run-game-inside.sh" "$type" "$heap" "$max" \
+    ( cd "$ROOT" && HYPIXEL_RUNTIME="$ROOT" nohup proot-distro login ubuntu -- bash "$SCRIPT_DIR/run-game-inside.sh" "$type" "$heap" "$max" \
         > "$LOGS/$name.out.log" 2>&1 & echo $! > "$DATA/$name.pid" )
     echo "  starting $name (pid $(pid_of "$name"))"
 }

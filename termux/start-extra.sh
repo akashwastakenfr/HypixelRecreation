@@ -21,7 +21,7 @@ for type in $SERVERS; do
             continue
         fi
     fi
-    ( cd "$ROOT" && nohup proot-distro login ubuntu -- bash "$ROOT/run-game-inside.sh" "$type" "$EXTRA_HEAP_MB" 20 \
+    ( cd "$ROOT" && HYPIXEL_RUNTIME="$ROOT" nohup proot-distro login ubuntu -- bash "$SCRIPT_DIR/run-game-inside.sh" "$type" "$EXTRA_HEAP_MB" 20 \
         > "$LOGS/extra-$type.out.log" 2>&1 & echo $! > "$pidfile" )
     echo "  started $type"
     sleep 0.2

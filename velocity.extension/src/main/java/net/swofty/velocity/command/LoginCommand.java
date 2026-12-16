@@ -42,8 +42,11 @@ public class LoginCommand implements SimpleCommand {
         }
 
         if (data.matches(args[0])) {
+            String ip = AuthenticationDatabase.playerIp(player);
+            new AuthenticationDatabase(player.getUniqueId()).setAuthenticationData(data.withIp(ip));
             SkyBlockVelocity.getUnauthenticated().remove(player.getUniqueId());
             player.sendMessage(Text.of("<a>You have successfully logged in!"));
+            player.sendMessage(Text.of("<7>This IP is now trusted for automatic login."));
             new TransferHandler(player).transferTo(ServerType.MAIN_LOBBY);
         } else {
             player.sendMessage(Text.of("<c>Your password is incorrect."));

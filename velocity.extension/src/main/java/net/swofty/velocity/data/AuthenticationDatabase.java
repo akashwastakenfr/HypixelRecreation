@@ -9,9 +9,11 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
+import com.velocitypowered.api.proxy.Player;
 import org.bson.Document;
 import org.jetbrains.annotations.Nullable;
 
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -125,7 +127,15 @@ public record AuthenticationDatabase(UUID id) implements MongoDB {
         // Hash the password with the salt
         String hash = hashPassword(password, saltString);
 
-        return new AuthenticationData(hash, saltString);
+        return new AuthenticationData(hash, saltString, List.of());
+    }
+
+    public static String playerIp(Player player) {
+        InetSocketAddress address = player.getRemoteAddress();
+        if (address.getAddress() != null) {
+            return address.getAddress().getHostAddress();
+        }
+        return address.getHostString();
     }
 
     private static String hashPassword(String password, String salt) {
@@ -139,18 +149,45 @@ public record AuthenticationDatabase(UUID id) implements MongoDB {
         }
     }
 
-    public record AuthenticationData(String hash, String salt) {
+    public record AuthenticationData(String hash, String salt, List<String> ips) {
+        private static final int MAX_REMEMBERED_IPS = 10;
+
         public static AuthenticationData deserialize(Document document) {
-            return new AuthenticationData(document.getString("hash"), document.getString("salt"));
+            List<String> ips = new ArrayList<>();
+            List<?> stored = document.getList("ips", Object.class);
+            if (stored != null) {
+                for (Object ip : stored) {
+                    if (ip != null) {
+                        ips.add(ip.toString());
+                    }
+                }
+            }
+            return new AuthenticationData(document.getString("hash"), document.getString("salt"), List.copyOf(ips));
         }
 
         public Document serialize() {
-            return new Document("hash", hash).append("salt", salt);
+            return new Document("hash", hash).append("salt", salt).append("ips", ips);
         }
 
         public boolean matches(String rawInput) {
             String hashedInput = hashPassword(rawInput, salt);
             return hash.equals(hashedInput);
+        }
+
+        public boolean isKnownIp(String ip) {
+            return ip != null && ips.contains(ip);
+        }
+
+        public AuthenticationData withIp(String ip) {
+            if (ip == null || ip.isBlank() || ips.contains(ip)) {
+                return this;
+            }
+            List<String> updated = new ArrayList<>(ips);
+            updated.add(ip);
+            if (updated.size() > MAX_REMEMBERED_IPS) {
+                updated = updated.subList(updated.size() - MAX_REMEMBERED_IPS, updated.size());
+            }
+            return new AuthenticationData(hash, salt, List.copyOf(updated));
         }
     }
 }
