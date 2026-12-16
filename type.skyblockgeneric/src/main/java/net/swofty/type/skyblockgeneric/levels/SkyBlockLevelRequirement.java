@@ -124,7 +124,7 @@ public class SkyBlockLevelRequirement {
     }
 
     public String getColor() {
-        return "<7>";
+        return prefix == null || prefix.isBlank() ? "<7>" : prefix;
     }
 
     public @Nullable SkyBlockLevelRequirement getNextLevel() {

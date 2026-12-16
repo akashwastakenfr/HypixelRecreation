@@ -7,6 +7,7 @@ import net.swofty.type.generic.command.HypixelCommand;
 import net.swofty.type.generic.user.categories.Rank;
 import net.swofty.type.skyblockgeneric.levels.SkyBlockLevelCause;
 import net.swofty.type.skyblockgeneric.levels.SkyBlockLevelRequirement;
+import net.swofty.type.skyblockgeneric.event.actions.player.ActionAddSkyBlockXPToNametag;
 import net.swofty.type.skyblockgeneric.levels.abstr.SkyBlockLevelCauseAbstr;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
@@ -44,7 +45,13 @@ public class SetSkyBlockLevelCommand extends HypixelCommand {
 
         var experience = player.getSkyBlockExperience();
         experience.getCompletedExperienceCauses().clear();
+        // Register the level-up causes so level rewards/emblems treat the levels as earned.
+        for (int i = 1; i <= level; i++) {
+            SkyBlockLevelCauseAbstr levelCause = SkyBlockLevelCause.getLevelCause(i);
+            if (levelCause != null) experience.getCompletedExperienceCauses().add(levelCause);
+        }
         experience.addExperience(cause);
+        ActionAddSkyBlockXPToNametag.updatePlayerNametag(player);
         return true;
     }
 }

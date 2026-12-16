@@ -195,6 +195,10 @@ for entry in "lobby:Prototype Lobby" "hub:SkyBlock Hub" "island:SkyBlock Island"
     fi
 done
 
+# ---- 8. Remaining server types ----
+echo "[extra] Starting SkyBlock areas, minigame lobbies and replay viewer..."
+bash "$SCRIPT_DIR/start-extra.sh"
+
 echo ""
 echo "Server is up. Connect your Minecraft client to <phone-ip>:25565 (offline mode)."
 echo "Tip: if the phone is on Tailscale, use the phone's Tailscale IP or MagicDNS name."

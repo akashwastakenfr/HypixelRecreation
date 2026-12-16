@@ -29,6 +29,16 @@ stop_named limbo
 for name in api auctionhouse bazaar darkauction elections friend guild itemtracker jacobscontest orchestrator party punishment replay store; do
     stop_named "svc-$name"
 done
+for pidfile in "$DATA"/extra-*.pid; do
+    [ -f "$pidfile" ] || continue
+    p="$(cat "$pidfile" 2>/dev/null || true)"
+    if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then
+        kill "$p" 2>/dev/null || true
+        sleep 0.1
+        kill -9 "$p" 2>/dev/null || true
+    fi
+    rm -f "$pidfile"
+done
 stop_named redis
 stop_named mongod
 

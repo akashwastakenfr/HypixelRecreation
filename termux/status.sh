@@ -37,3 +37,10 @@ for row in \
 done
 running_services=$(pgrep -f "modules/service\." 2>/dev/null | wc -l | tr -d ' ')
 printf "  %-18s %s/14\n" "Backend services" "$running_services"
+extra_alive=0
+for pidfile in "$DATA"/extra-*.pid; do
+    [ -f "$pidfile" ] || continue
+    p="$(cat "$pidfile" 2>/dev/null || true)"
+    if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then extra_alive=$((extra_alive + 1)); fi
+done
+printf "  %-18s %s\n" "Extra servers" "$extra_alive"
